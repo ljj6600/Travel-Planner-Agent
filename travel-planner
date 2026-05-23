@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# ============================================================
+#  🧳 智能旅行规划 Agent — Unix CLI 入口
+#  使用前可设置环境变量自定义路径：
+#    export TRAVEL_PLANNER_PYTHON=/usr/bin/python3
+#    export TRAVEL_PLANNER_NODE=/usr/local/bin/node
+# ============================================================
+set -e
+
+PYTHON="${TRAVEL_PLANNER_PYTHON:-S:/anaconda3/envs/yolo/python.exe}"
+NODE="${TRAVEL_PLANNER_NODE:-node}"
+
+echo "========================================================"
+echo "  🧳 架构已迁移至 MCP/AI Agent"
+echo "  旧版 engine.main 已废弃，请改用 tools/ 中的模块"
+echo "  或通过 MCP 服务调用（参见 README.md）"
+echo "========================================================"
+exit 0

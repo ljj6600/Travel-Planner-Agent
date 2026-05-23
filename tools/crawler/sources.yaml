@@ -1,0 +1,87 @@
+# 官方数据源配置（dev/prod 环境切换用）
+# 所有爬虫模块通过此文件获取 URL 和优先级
+
+# ── POI 发现 ────────────────────────────────────────────────
+poi_finder:
+  mafengwo:
+    url_template: "https://www.mafengwo.cn/search/q.php?q={city}景点"
+    priority: 1
+    timeout: 8
+    max_concurrency: 3
+  baike:
+    url_template: "https://baike.baidu.com/item/{city}"
+    priority: 2
+    timeout: 10
+    max_concurrency: 10
+  search:
+    url_template:
+      - "https://www.bing.com/search?q={city}+必去景点+排名"
+      - "https://www.bing.com/search?q={city}+热门景点推荐"
+    priority: 3
+    timeout: 15
+    max_concurrency: 10
+
+# ── 景区核验 ──────────────────────────────────────────────
+scenic:
+  baike:
+    url_template: "https://baike.baidu.com/item/{poi_name}"
+    priority: 1
+    timeout: 10
+    max_concurrency: 10
+  search:
+    url_template:
+      - "https://www.bing.com/search?q={poi_name}+门票+开放时间"
+      - "https://www.baidu.com/s?wd={poi_name}+官方网站"
+    priority: 2
+    timeout: 15
+    max_concurrency: 10
+
+# ── 交通 ──────────────────────────────────────────────────
+transport:
+  search:
+    url_template: "https://www.bing.com/search?q={origin}到{dest}+高铁+时刻表+票价"
+    priority: 1
+    timeout: 8
+    max_concurrency: 3
+  official:
+    url: "https://www.12306.cn"
+    priority: 2
+    note: "已知线路参考数据已在 transport.py 内建"
+
+# ── 住宿 ──────────────────────────────────────────────────
+hotel:
+  search:
+    url_template:
+      - "https://www.bing.com/search?q={city}+酒店价格+多少钱一晚"
+      - "https://www.bing.com/search?q={city}+住宿推荐+均价"
+    priority: 1
+    timeout: 10
+    max_concurrency: 5
+
+# ── 美食 ──────────────────────────────────────────────────
+dining:
+  baike:
+    url_template:
+      - "https://baike.baidu.com/item/{city}美食"
+      - "https://baike.baidu.com/item/{city}菜"
+    priority: 1
+    timeout: 10
+    max_concurrency: 5
+  search:
+    url_template: "https://www.bing.com/search?q={city}+特色美食推荐"
+    priority: 2
+    timeout: 10
+    max_concurrency: 5
+
+# ── 天气 ──────────────────────────────────────────────────
+weather:
+  weather_cn:
+    url_template: "http://www.weather.com.cn/weather/{city_code}.shtml"
+    priority: 1
+    timeout: 10
+    max_concurrency: 3
+  wttr:
+    url_template: "https://wttr.in/{city}?format=j1"
+    priority: 2
+    timeout: 10
+    max_concurrency: 3

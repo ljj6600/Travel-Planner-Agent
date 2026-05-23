@@ -1,0 +1,10 @@
+{
+  "name": "travel-planner-renderer",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Travel Planner HTML/Markdown Renderer — zero runtime dependencies",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

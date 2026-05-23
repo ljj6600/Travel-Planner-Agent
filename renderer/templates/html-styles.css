@@ -1,0 +1,30 @@
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.8;color:#222;background:#f8f9fa}
+.container{max-width:1200px;margin:0 auto;padding:1rem}
+header{margin-bottom:2rem}
+h1{color:#1a1a2e;border-bottom:3px solid #e94560;padding-bottom:.5rem;margin-bottom:.5rem}
+h2{color:#16213e;margin-top:2rem;margin-bottom:1rem;border-left:4px solid #e94560;padding-left:.75rem}
+h3{color:#333;margin:.5rem 0}
+section{margin-bottom:2rem}
+.source{color:#888;font-size:.85em;font-style:italic;margin:.25rem 0}
+.placeholder{color:#999;padding:1rem;text-align:center;border:1px dashed #ddd;border-radius:8px;margin:.5rem 0}
+.info-table{width:100%;border-collapse:collapse;margin:1rem 0}
+.info-table td{padding:.5rem .75rem;border:1px solid #ddd}
+.info-table td:first-child{font-weight:600;background:#f0f0f0;width:120px}
+.accommodation-card{background:#fff;border:1px solid #eee;border-radius:8px;padding:1rem;margin:.75rem 0}
+.day-card{background:#fff;border:1px solid #eee;border-radius:8px;padding:1rem;margin:.75rem 0}
+.segment{padding:.5rem 0;border-bottom:1px solid #f0f0f0}
+.segment:last-child{border-bottom:none}
+.period-badge{display:inline-block;background:#e94560;color:#fff;padding:.15rem .6rem;border-radius:4px;font-size:.85em;margin-right:.5rem}
+.activity-name{font-weight:600;margin-right:.5rem}
+.info{color:#555;font-size:.9em;margin-right:.5rem}
+.day-summary{background:#fff3cd;padding:.5rem;border-radius:4px;margin-top:.5rem;font-size:.9em}
+.budget-table{width:100%;border-collapse:collapse;margin:1rem 0}
+.budget-table th,.budget-table td{padding:.5rem .75rem;border:1px solid #ddd;text-align:left}
+.budget-table th{background:#1a1a2e;color:#fff}
+.budget-table tbody tr:nth-child(even){background:#f8f9fa}
+.total-row{background:#fff3cd;font-weight:600}
+.route-list li{padding:.25rem 0}
+.tips-list li{padding:.25rem 0}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #ddd;color:#888;font-size:.85em;text-align:center}
+@media(max-width:768px){.container{padding:.5rem}h1{font-size:1.5rem}h2{font-size:1.25rem}}

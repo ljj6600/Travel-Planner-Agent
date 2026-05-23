@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# ============================================================
+#  Travel Planner Tools — CLI 包装器（降级模式）
+#  MCP 不可用时，通过命令行调用 tp_* 工具
+#
+#  用法:
+#    travel-planner-tools fetch-poi-list --city 西安
+#    travel-planner-tools fetch-verify --name "兵马俑" --city 西安
+#    travel-planner-tools route-optimize --stdin '{"poi_list":[...]}'
+# ============================================================
+set -e
+
+PYTHON="${TRAVEL_PLANNER_PYTHON:-S:/anaconda3/envs/yolo/python.exe}"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+if [ $# -lt 1 ]; then
+    echo "用法: travel-planner-tools <subcommand> [args...]"
+    echo ""
+    echo "子命令:"
+    echo "  fetch-poi-list     --city <城市> [--max-pois <N>]"
+    echo "  fetch-verify       --name <POI> --city <城市> [--force-refresh]"
+    echo "  fetch-transport    --origin <出发> --dest <到达>"
+    echo "  fetch-hotel        --city <城市>"
+    echo "  fetch-dining       --city <城市>"
+    echo "  fetch-weather      --city <城市>"
+    echo "  route-optimize     --stdin <JSON> | --input <文件> [--max-per-day <N>]"
+    echo "  budget-verify      --stdin <JSON> | --input <文件>"
+    exit 1
+fi
+
+SUBCOMMAND=$1
+shift
+
+_run_python() {
+    $PYTHON -c "$1" "$@"
+}
+
+case "$SUBCOMMAND" in
+    fetch-poi-list)
+        _run_python "
+import sys, json
+sys.path.insert(0, '$SCRIPT_DIR')
+from tools.crawler.poi_finder import PoiFinder
+import asyncio
+args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+result = asyncio.run(PoiFinder().fetch_poi_list(args.get('--city',''), max_pois=int(args.get('--max-pois',15))))
+print(json.dumps({'pois': result, 'source': 'CLI', 'confidence': 0.9}, ensure_ascii=False))
+" "$@"
+        ;;
+    fetch-verify)
+        _run_python "
+import sys, json
+sys.path.insert(0, '$SCRIPT_DIR')
+from tools.crawler.scenic import ScenicCrawler
+import asyncio
+args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+force = '--force-refresh' in sys.argv
+crawler = ScenicCrawler(force_refresh=force)
+result = asyncio.run(crawler.fetch(args.get('--name',''), city=args.get('--city','')))
+print(json.dumps(result, ensure_ascii=False))
+" "$@"
+        ;;
+    fetch-transport)
+        _run_python "
+import sys, json
+sys.path.insert(0, '$SCRIPT_DIR')
+from tools.crawler.transport import TransportCrawler
+import asyncio
+args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+result = asyncio.run(TransportCrawler().fetch(args['--origin'] + '→' + args['--dest']))
+print(json.dumps(result, ensure_ascii=False))
+" "$@"
+        ;;
+    fetch-hotel)
+        _run_python "
+import sys, json
+sys.path.insert(0, '$SCRIPT_DIR')
+from tools.crawler.hotel import HotelCrawler
+import asyncio
+args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+result = asyncio.run(HotelCrawler().fetch(args['--city']))
+print(json.dumps(result, ensure_ascii=False))
+" "$@"
+        ;;
+    fetch-dining)
+        _run_python "
+import sys, json
+sys.path.insert(0, '$SCRIPT_DIR')
+from tools.crawler.dining import DiningCrawler
+import asyncio
+args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+result = asyncio.run(DiningCrawler().fetch(args['--city']))
+print(json.dumps(result, ensure_ascii=False))
+" "$@"
+        ;;
+    fetch-weather)
+        _run_python "
+import sys, json
+sys.path.insert(0, '$SCRIPT_DIR')
+from tools.crawler.weather import WeatherCrawler
+import asyncio
+args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+result = asyncio.run(WeatherCrawler().fetch(args['--city']))
+print(json.dumps(result, ensure_ascii=False))
+" "$@"
+        ;;
+    route-optimize)
+        _run_python "
+import sys, json
+sys.path.insert(0, '$SCRIPT_DIR')
+from tools.planner import route_optimize
+if '--stdin' in sys.argv:
+    data = json.loads(sys.argv[sys.argv.index('--stdin') + 1])
+elif '--input' in sys.argv:
+    with open(sys.argv[sys.argv.index('--input') + 1]) as f:
+        data = json.load(f)
+else:
+    data = json.load(sys.stdin)
+max_per_day = int(data.get('max_poi_per_day', 8))
+result = route_optimize(data.get('poi_list', []), max_poi_per_day=max_per_day)
+print(json.dumps(result, ensure_ascii=False))
+" "$@"
+        ;;
+    budget-verify)
+        _run_python "
+import sys, json
+sys.path.insert(0, '$SCRIPT_DIR')
+from tools.budget import budget_verify
+if '--stdin' in sys.argv:
+    data = json.loads(sys.argv[sys.argv.index('--stdin') + 1])
+elif '--input' in sys.argv:
+    with open(sys.argv[sys.argv.index('--input') + 1]) as f:
+        data = json.load(f)
+else:
+    data = json.load(sys.stdin)
+result = budget_verify(
+    total_cost=data['total_cost'],
+    max_budget=data['max_budget'],
+    budget_type=data.get('budget_type', 'per_person'),
+    items=data.get('items'),
+)
+print(json.dumps(result, ensure_ascii=False))
+" "$@"
+        ;;
+    *)
+        echo "未知子命令: $SUBCOMMAND"
+        echo "可用子命令: fetch-poi-list, fetch-verify, fetch-transport, fetch-hotel,"
+        echo "           fetch-dining, fetch-weather, route-optimize, budget-verify"
+        exit 1
+        ;;
+esac

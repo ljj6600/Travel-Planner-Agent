@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+*.egg
+
+# Node
+node_modules/
+package-lock.json
+
+# Project
+cache/*
+!cache/.gitkeep
+output/*
+!output/.gitkeep
+engine_error.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Virtual env
+venv/
+.venv/
