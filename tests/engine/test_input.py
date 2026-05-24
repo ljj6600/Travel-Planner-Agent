@@ -12,6 +12,18 @@ def test_user_input_valid():
     assert ui.origin == "北京"
     assert ui.days == 4
     assert ui.budget_amount == 3500
+    assert ui.travelers == 2  # 默认值
+    assert ui.travel_time is None  # 默认值
+
+
+def test_user_input_with_travelers():
+    ui = UserInput(
+        origin="广州", destination="南昌", days=3, travelers=2,
+        budget_type="total", budget_amount=3500,
+        travel_time="五一",
+    )
+    assert ui.travelers == 2
+    assert ui.travel_time == "五一"
 
 
 def test_user_input_days_invalid():

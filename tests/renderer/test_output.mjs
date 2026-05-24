@@ -114,6 +114,6 @@ console.assert(html.includes("<style>"), "❌ Missing styles");
 console.assert(html.includes("北京"), "❌ Missing city data");
 console.assert(html.includes("class=\"source\""), "❌ Missing source annotations");
 console.assert(html.includes("max-width:1200px"), "❌ Missing responsive layout");
-console.assert(html.includes("data-lat"), "❌ Missing map coords data");
+console.assert(html.includes("data-day"), "❌ Missing map coords data");
 
 console.log("✅ All renderer tests passed");

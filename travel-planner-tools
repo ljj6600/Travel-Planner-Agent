@@ -10,7 +10,7 @@
 # ============================================================
 set -e
 
-PYTHON="${TRAVEL_PLANNER_PYTHON:-S:/anaconda3/envs/yolo/python.exe}"
+PYTHON="${TRAVEL_PLANNER_PYTHON:-python}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 if [ $# -lt 1 ]; then

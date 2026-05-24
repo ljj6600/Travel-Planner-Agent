@@ -16,12 +16,12 @@ CACHE_DIR = Path(__file__).parent.parent.parent / "cache"
 
 # 缓存 TTL 基准值
 CACHE_TTL = {
-    "poi_finder": timedelta(hours=24),
-    "scenic": timedelta(hours=72),
-    "transport": timedelta(hours=6),
-    "weather": timedelta(hours=6),
-    "hotel": timedelta(days=7),
-    "dining": timedelta(days=7),
+    "poi_finder": timedelta(hours=12),
+    "scenic": timedelta(hours=24),
+    "transport": timedelta(hours=3),
+    "weather": timedelta(hours=3),
+    "hotel": timedelta(hours=24),
+    "dining": timedelta(hours=24),
 }
 
 MAX_CACHE_SIZE_MB = 100
@@ -79,9 +79,6 @@ class BaseCrawler(abc.ABC):
     # 按数据源的并发上限与超时配置
     SOURCE_CONFIG = {
         "official":  {"max_concurrency": 5,  "timeout": 5,   "retry": 3},
-        "baike":     {"max_concurrency": 10, "timeout": 10,  "retry": 1},
-        "search":    {"max_concurrency": 10, "timeout": 15,  "retry": 3},
-        "mafengwo":  {"max_concurrency": 3,  "timeout": 8,   "retry": 2},
         "weather":   {"max_concurrency": 3,  "timeout": 10,  "retry": 2},
         "hotel":     {"max_concurrency": 5,  "timeout": 10,  "retry": 2},
         "dining":    {"max_concurrency": 5,  "timeout": 10,  "retry": 2},

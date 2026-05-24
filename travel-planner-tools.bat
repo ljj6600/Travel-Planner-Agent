@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 
-if not defined TRAVEL_PLANNER_PYTHON set TRAVEL_PLANNER_PYTHON=S:/anaconda3/envs/yolo/python.exe
+if not defined TRAVEL_PLANNER_PYTHON set TRAVEL_PLANNER_PYTHON=python
 
 set PYTHON=%TRAVEL_PLANNER_PYTHON%
 set SCRIPT_DIR=%~dp0

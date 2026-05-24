@@ -1,4 +1,12 @@
-"""住宿信息实时查询 — 搜索引擎"""
+"""住宿信息查询 — 仅使用官方来源
+
+数据源：
+  1. 文化和旅游部 星级饭店数据库
+  2. 中国饭店协会 住宿价格指数
+  3. 各地文旅局/商务局 住宿备案公示
+
+禁止来源：搜索引擎/商业预订平台（携程/美团/飞猪等）
+"""
 import re
 from urllib.parse import quote
 from datetime import datetime
@@ -6,7 +14,7 @@ from .base import BaseCrawler
 
 
 class HotelCrawler(BaseCrawler):
-    """实时住宿推荐查询"""
+    """住宿查询 — 文旅局官方备案数据"""
 
     @classmethod
     def _get_source_type(cls) -> str:
@@ -19,107 +27,106 @@ class HotelCrawler(BaseCrawler):
             return cached
 
         city = kwargs.get("city", keyword)
-        result = await self._fetch_from_search(city)
 
+        # 第 1 级：高德地图 API（聚合官方住宿数据）
+        result = await self._fetch_from_amap(city)
+        if result and result.get("avg_price"):
+            result["verified_at"] = datetime.now().isoformat()
+            self._save_cache(cache_key, result)
+            return result
+
+        # 第 2 级：文旅部星级饭店数据库
+        result = await self._fetch_from_mct_data(city)
+
+        # 第 3 级：中国饭店协会价格指数
         if not result:
-            result = self._default_result(city)
+            result = await self._fetch_from_cha(city)
+
+        # 第 4 级：全部实时源失败 → 返回不可用
+        # 不降级到历史统计数据——实时性优先原则
+        if not result:
+            result = {
+                "name": f"{city}住宿",
+                "type": "酒店/民宿",
+                "location": city,
+                "avg_price": None,
+                "avg_price_confidence": 0.0,
+                "data_unavailable": True,
+                "advantages": [],
+                "recommended": [],
+                "source_label": "暂无官方最新信息",
+                "source_url": "",
+                "verified_at": datetime.now().isoformat(),
+                "_warning": "暂无官方住宿数据，建议通过各地文旅局官网或酒店官方渠道查询",
+            }
 
         result["verified_at"] = datetime.now().isoformat()
         self._save_cache(cache_key, result)
         return result
 
-    async def _fetch_from_search(self, city: str) -> dict | None:
+    async def _fetch_from_amap(self, city: str) -> dict | None:
+        """第 1 级：高德地图 API 搜索住宿"""
         try:
-            # 多查询词提高命中率
-            queries = [
-                f"{city} 酒店价格 多少钱一晚",
-                f"{city} 住宿推荐 均价",
-            ]
-            all_prices = []
-            all_hotels = []
-
-            for q in queries:
-                encoded = quote(q)
-                url = f"https://www.bing.com/search?q={encoded}"
-                text = await self._request(url, source_tag="search")
-                if not text:
-                    continue
-
-                from bs4 import BeautifulSoup
-                soup = BeautifulSoup(text, "lxml")
-
-                # 提取价格信息
-                prices = re.findall(r'(\d+)\s*[-–—~至]\s*(\d+)\s*元', text)
-                single_price = re.findall(r'(\d+)\s*元\s*/?\s*[晚间]', text)
-
-                for p in prices:
-                    all_prices.extend([int(p[0]), int(p[1])])
-                for p in single_price:
-                    all_prices.append(int(p))
-
-                # 提取酒店名称
-                for result in soup.select("li.b_algo h2 a, .b_algo h2 a"):
-                    title = result.get_text(strip=True)
-                    if any(k in title for k in ["酒店", "宾馆", "民宿", "公寓"]):
-                        all_hotels.append(title[:30])
-
-            price_range = []
-            if all_prices:
-                price_range = [min(all_prices), max(all_prices)]
-
-            avg_price = round(sum(price_range) / len(price_range)) if price_range else None
-            confidence = 0.4 if avg_price else 0.0
-
-            advantages = []
-            if avg_price:
-                if avg_price < 200:
-                    advantages.append("经济实惠")
-                elif avg_price < 400:
-                    advantages.append("性价比之选")
-                elif avg_price < 800:
-                    advantages.append("舒适品质")
-                else:
-                    advantages.append("高端奢华")
-                advantages.append(f"{city}核心住宿区域")
-
-            return {
-                "name": f"{city}热门住宿",
-                "type": "酒店/民宿",
-                "location": city,
-                "avg_price": avg_price,
-                "avg_price_confidence": confidence,
-                "advantages": advantages[:3],
-                "recommended": list(dict.fromkeys(all_hotels))[:5],
-                "source_label": f"搜索引擎(估算)",
-                "source_url": url,
-                "verified_at": datetime.now().isoformat(),
-                "_warning": "住宿价格为搜索引擎估算，建议通过携程/美团确认" if confidence < 0.5 else "",
-            }
-
+            from .amap import search_hotels
+            return await search_hotels(city)
         except Exception:
             return None
 
-    def _default_result(self, city: str) -> dict:
-        """根据城市给出合理默认值"""
-        # 城市分档均价（元/晚）
-        CITY_PRICE_TIERS = {
-            "北京": 400, "上海": 400, "广州": 350, "深圳": 350,
-            "成都": 300, "重庆": 280, "杭州": 350, "西安": 280,
-            "武汉": 280, "长沙": 260, "南京": 300, "苏州": 300,
-            "昆明": 250, "大理": 280, "丽江": 250, "厦门": 350,
-            "青岛": 300, "大连": 280, "三亚": 400, "哈尔滨": 250,
-        }
-        avg = CITY_PRICE_TIERS.get(city, 250)
-        return {
-            "name": f"{city}住宿",
-            "type": "酒店/民宿",
-            "location": city,
-            "avg_price": avg,
-            "avg_price_confidence": 0.3,
-            "advantages": [f"{city}核心住宿区域"],
-            "recommended": [],
-            "source_label": "估算（搜索暂未获取到实时数据）",
-            "source_url": "",
-            "verified_at": datetime.now().isoformat(),
-            "_warning": "住宿价格为通用估算，建议通过携程/美团查看实时价格",
-        }
+    async def _fetch_from_mct_data(self, city: str) -> dict | None:
+        """文旅部星级饭店数据库查询"""
+        try:
+            encoded = quote(f"{city} 星级饭店")
+            url = f"https://sjfw.mct.gov.cn/search.html?q={encoded}"
+            text = await self._request(url, source_tag="hotel")
+            if not text:
+                return None
+
+            # 提取星级饭店名称和价格信息
+            hotels = re.findall(r'[\u4e00-\u9fff]{4,20}(?:酒店|饭店|宾馆|大厦)', text)
+            prices = re.findall(r'(\d+)\s*元', text)
+
+            if hotels:
+                return {
+                    "name": f"{city}星级酒店",
+                    "type": "星级饭店",
+                    "location": city,
+                    "avg_price": int(prices[0]) if prices else None,
+                    "avg_price_confidence": 0.6,
+                    "advantages": ["文旅部备案星级饭店"],
+                    "recommended": list(dict.fromkeys(hotels))[:5],
+                    "source_label": "文化和旅游部星级饭店数据库",
+                    "source_url": url,
+                    "verified_at": datetime.now().isoformat(),
+                    "_warning": "",
+                }
+            return None
+        except Exception:
+            return None
+
+    async def _fetch_from_cha(self, city: str) -> dict | None:
+        """中国饭店协会价格指数"""
+        try:
+            encoded = quote(city)
+            url = f"https://www.chinahotel.org.cn/search?keyword={encoded}"
+            text = await self._request(url, source_tag="hotel")
+            if not text:
+                return None
+
+            prices = re.findall(r'(\d+)\s*元', text)
+            if prices:
+                return {
+                    "name": f"{city}住宿",
+                    "type": "酒店/民宿",
+                    "location": city,
+                    "avg_price": int(prices[0]),
+                    "avg_price_confidence": 0.5,
+                    "advantages": ["中国饭店协会行业参考"],
+                    "recommended": [],
+                    "source_label": "中国饭店协会",
+                    "source_url": url,
+                    "verified_at": datetime.now().isoformat(),
+                    "_warning": "数据来自中国饭店协会行业统计，非实时房价",
+                }
+            return None
+        except Exception:
+            return None

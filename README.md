@@ -1,7 +1,4 @@
-<<<<<<< HEAD
-# Travel-Planner-Agent
-**Travel Planner Agent** 是一个由 **AI 主导 + 工具增强** 的智能旅行规划系统。用户通过自然语言说出旅行想法，AI 代理自动完成参数收集、真实数据爬取、路线优化、预算校验、行程编排和输出生成的全流程。
-=======
+
 # 🧳 智能旅行规划 Agent v2
 
 一款 **AI 主导 + 工具增强** 的智能旅行规划 Agent，适配 Claude Code / OpenCode 等平台的命令调用范式。
@@ -124,4 +121,4 @@ python -c "from tools.crawler.base import clean_expired_cache; clean_expired_cac
 - **路线最优** — `tp_route_optimize` 确保每日路线地理最优
 - **强可解释性** — 每个行程节点附带时间/地理/预算逻辑解释
 - **渲染与业务解耦** — Markdown 由 AI 直接生成，HTML 可选调用渲染器
->>>>>>> 66e8929 (feat: Travel Planner Agent v2 - AI-driven travel planning toolkit)
+

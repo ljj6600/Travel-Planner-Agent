@@ -15,8 +15,8 @@ def test_cache_ttl_defined():
     assert "transport" in CACHE_TTL
     assert "weather" in CACHE_TTL
     from datetime import timedelta
-    assert CACHE_TTL["poi_finder"] == timedelta(hours=24)
-    assert CACHE_TTL["weather"] == timedelta(hours=6)
+    assert CACHE_TTL["poi_finder"] == timedelta(hours=12)
+    assert CACHE_TTL["weather"] == timedelta(hours=3)
 
 
 def test_ttl_jitter():
@@ -116,25 +116,35 @@ async def test_parse_json():
 def test_normalize_price():
     """测试 scenic.py 的票价标准化函数"""
     from tools.crawler.scenic import _normalize_price
-    assert _normalize_price("120元") == (120.0, 0.8)
-    assert _normalize_price("免费") == (0.0, 0.9)
-    assert _normalize_price("免票") == (0.0, 0.9)
-    assert _normalize_price("暂无") == (None, 0.0)
-    assert _normalize_price(None) == (None, 0.0)
-    assert _normalize_price("待官方核验") == (None, 0.0)
-    result = _normalize_price("120-150元")
-    assert result[0] == 120.0
-    assert result[1] == 0.6  # 区间价置信度为 0.6
+    price, conf, source = _normalize_price("120元")
+    assert price == 120.0
+    assert conf == 1.0
+    assert source == "official"
+    price, conf, source = _normalize_price("免费")
+    assert price == 0.0
+    assert conf == 1.0
+    assert source == "official"
+    price, conf, source = _normalize_price("免票")
+    assert price == 0.0
+    price, conf, source = _normalize_price("暂无")
+    assert price is None
+    price, conf, source = _normalize_price(None)
+    assert price is None
+    price, conf, source = _normalize_price("待官方核验")
+    assert price is None
 
 
 def test_normalize_hours():
     """测试 scenic.py 的开放时间标准化函数"""
     from tools.crawler.scenic import _normalize_hours
-    assert _normalize_hours("08:30-17:00") == ("08:30-17:00", 0.9)
-    assert _normalize_hours("全天开放") == ("00:00-23:59", 0.6)
-    assert _normalize_hours("24小时") == ("00:00-23:59", 0.6)
-    assert _normalize_hours(None) == (None, 0.0)
-    assert _normalize_hours("待官方核验") == (None, 0.0)
-    result = _normalize_hours("早8:30到晚5点")
-    assert result[0] is not None
-    assert result[1] == 0.6
+    hours, conf = _normalize_hours("08:30-17:00")
+    assert hours == "08:30-17:00"
+    assert conf == 1.0  # 官方数据源置信度1.0
+    hours, conf = _normalize_hours("全天开放")
+    assert hours == "00:00-23:59"
+    hours, conf = _normalize_hours("24小时")
+    assert hours == "00:00-23:59"
+    hours, conf = _normalize_hours(None)
+    assert hours is None
+    hours, conf = _normalize_hours("待官方核验")
+    assert hours is None

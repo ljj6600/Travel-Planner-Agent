@@ -17,22 +17,22 @@ logger = logging.getLogger("mcp_server")
 
 TOOLS = {
     "tp_fetch_poi_list": {
-        "description": "实时发现目的地热门景点列表",
+        "description": "★Step2必调：发现目的地热门景点列表。数据源：高德地图API→各地文旅局官网。禁止百科/搜索引擎/商业平台。调用前需确认城市名称有效。返回纯名称列表，每个名称需再调 tp_fetch_verification 获取详情。",
         "input_schema": {
             "type": "object",
             "properties": {
-                "city": {"type": "string", "description": "城市名"},
+                "city": {"type": "string", "description": "目的地城市名，如'西安'"},
                 "max_pois": {"type": "integer", "default": 15},
             },
             "required": ["city"],
         },
     },
     "tp_fetch_verification": {
-        "description": "核验单个景点的门票/开放时间/坐标/预约规则（三级降级链）",
+        "description": "★Step3必调：核验单个景点的门票/开放时间/坐标/预约规则。数据源：高德地图API（含营业时间/票价）→景区官网→文旅局/文旅部。禁止百科/搜索引擎/商业平台。分批≤5个/批，批间隔≥1秒。无数据时返回暂无官方最新信息。",
         "input_schema": {
             "type": "object",
             "properties": {
-                "name": {"type": "string", "description": "POI名称"},
+                "name": {"type": "string", "description": "POI名称，如'秦始皇兵马俑'"},
                 "city": {"type": "string", "description": "所在城市"},
                 "force_refresh": {"type": "boolean", "default": False},
             },
@@ -40,53 +40,54 @@ TOOLS = {
         },
     },
     "tp_fetch_transport": {
-        "description": "查询城市间交通方案（含价格/时长/班次）",
+        "description": "★Step4辅助：查询城市间交通方案（含价格/时长/班次）。数据源：中国铁路12306官方API。无数据时降级为12306历史参考数据（标注非实时）。禁止使用搜索引擎/商业平台。",
         "input_schema": {
             "type": "object",
             "properties": {
-                "origin": {"type": "string", "description": "出发城市"},
-                "dest": {"type": "string", "description": "到达城市"},
+                "origin": {"type": "string", "description": "出发城市，如'北京'"},
+                "dest": {"type": "string", "description": "到达城市，如'西安'"},
             },
             "required": ["origin", "dest"],
         },
     },
     "tp_fetch_hotel": {
-        "description": "查询目的地住宿均价及推荐",
+        "description": "★Step4辅助：查询目的地住宿均价及推荐。数据源：高德地图API→文旅部星级饭店数据库→中国饭店协会。禁止使用商业预订平台。无数据时返回暂无官方最新信息。",
         "input_schema": {
             "type": "object",
             "properties": {
-                "city": {"type": "string", "description": "城市名"},
+                "city": {"type": "string", "description": "目的地城市名"},
             },
             "required": ["city"],
         },
     },
     "tp_fetch_dining": {
-        "description": "查询目的地特色美食推荐",
+        "description": "★Step4辅助：查询目的地特色美食推荐。数据源：高德地图API（聚合餐饮数据）→各地文旅局官网。禁止百度百科/大众点评/搜索引擎。无数据时返回暂无官方最新信息。",
         "input_schema": {
             "type": "object",
             "properties": {
-                "city": {"type": "string", "description": "城市名"},
+                "city": {"type": "string", "description": "目的地城市名"},
             },
             "required": ["city"],
         },
     },
     "tp_fetch_weather": {
-        "description": "查询目的地天气预报",
+        "description": "★Step4可选：查询目的地天气预报（7天）。数据源：中国气象局（weather.com.cn 为国家气象中心官方平台）。仅覆盖20个主要城市，无数据时返回暂无官方最新信息。",
         "input_schema": {
             "type": "object",
             "properties": {
-                "city": {"type": "string", "description": "城市名"},
+                "city": {"type": "string", "description": "目的地城市名"},
             },
             "required": ["city"],
         },
     },
     "tp_route_optimize": {
-        "description": "geohash聚类+TSP路线优化（确定性算法，AI必调）",
+        "description": "★MANDATORY必调：geohash聚类+TSP路线优化（确定性算法）。AI不可跳过。输入所有POI（需含lat/lng），返回 optimized_routes（按天分组的索引数组，只读不可修改）。单日POI≤max_poi_per_day。本工具为确定性算法，不涉及数据源问题。",
         "input_schema": {
             "type": "object",
             "properties": {
                 "poi_list": {
                     "type": "array",
+                    "description": "所有POI的完整数据（含name/lat/lng，来自tp_fetch_verification的输出）",
                     "items": {
                         "type": "object",
                         "properties": {
@@ -102,15 +103,17 @@ TOOLS = {
         },
     },
     "tp_budget_verify": {
-        "description": "刚性预算合规校验（AI必调，结果不可修改）",
+        "description": "★MANDATORY必调：刚性预算合规校验。AI不可跳过。参数 travelers 为出行人数（per_person模式下使用）。超标时自动分析最大费用项并给出降级建议。",
         "input_schema": {
             "type": "object",
             "properties": {
-                "total_cost": {"type": "number"},
-                "max_budget": {"type": "number"},
+                "total_cost": {"type": "number", "description": "总费用（元，所有人的总合）"},
+                "max_budget": {"type": "number", "description": "用户设定的预算上限（元）"},
                 "budget_type": {"type": "string", "enum": ["per_person", "total"]},
+                "travelers": {"type": "integer", "default": 1, "description": "出行人数（用于per_person模式的人均费用计算）"},
                 "items": {
                     "type": "array",
+                    "description": "费用明细项，AI编排后汇总传入",
                     "items": {
                         "type": "object",
                         "properties": {
@@ -138,7 +141,7 @@ def _handle_call(tool_name: str, arguments: dict) -> dict:
             arguments["city"],
             max_pois=arguments.get("max_pois", 15),
         ))
-        return {"pois": pois, "source": "马蜂窝/百科/搜索引擎", "confidence": 0.9}
+        return {"pois": pois, "source": "高德地图/文旅局官网", "confidence": 0.8}
 
     elif tool_name == "tp_fetch_verification":
         from tools.crawler.scenic import ScenicCrawler
@@ -194,22 +197,11 @@ def _handle_call(tool_name: str, arguments: dict) -> dict:
             max_budget=arguments["max_budget"],
             budget_type=arguments.get("budget_type", "per_person"),
             items=arguments.get("items"),
+            travelers=arguments.get("travelers", 1),
         )
 
     else:
         return {"error": True, "code": "UNKNOWN_TOOL", "message": f"未知工具: {tool_name}"}
-
-
-def _try_import(name: str) -> bool:
-    """测试某个工具依赖是否可导入"""
-    try:
-        _handle_call(name, {"city": "测试", "origin": "测试", "dest": "测试",
-                            "name": "测试", "total_cost": 100, "max_budget": 100,
-                            "budget_type": "per_person", "items": [],
-                            "poi_list": [{"name": "测试", "lat": 0, "lng": 0}]})
-        return True
-    except Exception:
-        return False
 
 
 def main():
@@ -264,7 +256,7 @@ def main():
         result = _handle_call(tool, arguments)
         return result
 
-    uvicorn.run(app, host="0.0.0.0", port=args.port)
+    uvicorn.run(app, host="127.0.0.1", port=args.port)
 
 
 if __name__ == "__main__":

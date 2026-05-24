@@ -1,0 +1,14 @@
+# ============================================================
+#  Travel Planner - API Key Configuration
+#  Copy this file to config.yaml and fill in your keys.
+#  config.yaml is in .gitignore — never commit real keys.
+# ============================================================
+
+# 高德开放平台 API Key (https://lbs.amap.com/)
+# 用于：景点查询、营业时间、票价、住宿、餐饮
+# 免费额度：个人开发者 5,000-30,000次/天
+amap_key: "your_amap_key_here"
+
+# 也可以使用环境变量替代配置文件：
+# Linux/Mac: export AMAP_KEY="your_key"
+# Windows:   set AMAP_KEY=your_key

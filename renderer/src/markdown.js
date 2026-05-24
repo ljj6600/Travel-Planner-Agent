@@ -3,6 +3,8 @@ import { renderTemplate } from "./template.js";
 function formatSource(source, confidence) {
   if (!source) return "";
   const c = confidence || 0;
+  if (!source || source.includes("暂无官方")) return `❌ ${source || "暂无官方最新信息"}`;
+  if (source.includes("历史参考") || source.includes("非实时")) return `📋 ${source}`;
   if (c >= 0.9) return `✅ ${source}`;
   if (c >= 0.5) return `🔍 ${source}`;
   return `⚠️ ${source}（数据仅供参考，建议出发前核实）`;
@@ -10,14 +12,18 @@ function formatSource(source, confidence) {
 
 function renderConfidenceSummary(json) {
   const sources = json.verification_summary?.data_sources || [];
-  if (!sources.length) return "";
+  if (!sources.length) {
+    const hasWarnings = json.daily_plan?.some(d => d.segments?.some(s => s._warning));
+    if (hasWarnings) return "\n> ⚠️ 部分景点暂无官方实时数据，建议出发前通过景区官网确认。\n";
+    return "";
+  }
   const lowConf = sources.filter(s => s.confidence < 0.3);
   if (lowConf.length > 0) {
-    return `\n> ⚠️ 其中有 ${lowConf.length} 个景点暂未获取到实时数据，建议出发前通过景区公众号确认。\n`;
+    return `\n> ⚠️ 其中有 ${lowConf.length} 个景点暂未获取到官方数据，建议出发前通过景区公众号确认。\n`;
   }
   const medConf = sources.filter(s => s.confidence < 0.6);
   if (medConf.length > 0) {
-    return `\n> 🔍 ${medConf.length} 个景点数据来源为非官方渠道，仅供参考。\n`;
+    return `\n> 🔍 ${medConf.length} 个景点数据来自官方备案信息，非实时数据。\n`;
   }
   return "\n> ✅ 核心数据均来自实时核验。\n";
 }
@@ -40,7 +46,7 @@ export function renderMarkdown(json) {
   md += `| 预算 | ${user_input.budget_type === "per_person" ? "人均 " : ""}${constraints.max_budget} 元 |\n`;
   md += `| 预算合规 | ${constraints.is_budget_compliant ? "✅ 合规" : "⚠️ 超限"} |\n\n`;
   md += `**🎯 规划思路：** ${_getPlanningTheme(user_input.style)}\n\n`;
-  md += `**🔍 核验说明：** 已查询 ${verification_summary.scenic_spots_verified} 个景区的实时数据`;
+  md += `**🔍 核验说明：** 已查询 ${verification_summary.scenic_spots_verified} 个景区的数据`;
   md += renderConfidenceSummary(json);
 
   // ── 2. 大交通 ──
@@ -62,7 +68,7 @@ export function renderMarkdown(json) {
     const labels = ["🏨 方案A", "🏠 方案B", "⭐ 方案C"];
     accommodations.slice(0, 3).forEach((acc, i) => {
       const confNote = acc.avg_price_confidence < 0.5
-        ? `\n> ⚠️ **注意：** 住宿价格为搜索引擎估算，建议通过携程/美团确认`
+        ? `\n> ⚠️ **注意：** 住宿价格为行业统计参考，非实时数据，建议通过酒店官网或文旅局推荐渠道确认`
         : "";
       md += `### ${labels[i]}：${acc.name}\n`;
       md += `- **位置：** ${acc.location}\n- **类型：** ${acc.type}\n`;

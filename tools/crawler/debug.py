@@ -2,9 +2,9 @@
 """爬虫调试入口：单独测试某个爬虫的数据获取
 
 用法:
-    python -m engine.crawler.debug --city 西安 --poi 兵马俑 --source scenic
-    python -m engine.crawler.debug --city 西安 --source poi_finder
-    python -m engine.crawler.debug --city 成都 --source weather
+    python -m tools.crawler.debug --city 西安 --poi 兵马俑 --source scenic
+    python -m tools.crawler.debug --city 西安 --source poi_finder
+    python -m tools.crawler.debug --city 成都 --source weather
 """
 import asyncio
 import json

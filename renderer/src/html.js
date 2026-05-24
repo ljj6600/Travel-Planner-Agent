@@ -153,10 +153,10 @@ function e(str) {
 
 function formatSource(source) {
   if (!source) return "";
-  if (source.includes("百科") || source.includes("非官方") || source.includes("非实时")) {
-    return `<span class="source-warn">⚠️ ${e(source)}</span>`;
-  }
-  return `<span class="source">官方核验：${e(source)}</span>`;
+  if (!source || source.includes("暂无官方")) return `<span class="source-warn">❌ ${e(source || "暂无官方最新信息")}</span>`;
+  if (source.includes("历史参考") || source.includes("非实时")) return `<span class="source-warn">📋 ${e(source)}</span>`;
+  if (source.includes("百科") || source.includes("非官方")) return `<span class="source-warn">⚠️ ${e(source)}</span>`;
+  return `<span class="source">✅ ${e(source)}</span>`;
 }
 
 function _getPlanningTheme(style) {

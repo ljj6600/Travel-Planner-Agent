@@ -1,87 +1,132 @@
-# 官方数据源配置（dev/prod 环境切换用）
-# 所有爬虫模块通过此文件获取 URL 和优先级
+# ============================================================
+#  AI Agent 全域强制官方数据源配置文件
+#  来源：国家级政府/国企/景区官方网站，100%官方发布
+#  禁止：任何商业平台（携程/美团/飞猪）、UGC（马蜂窝/小红书）、
+#         百科（百度百科）、搜索引擎（Bing/百度）数据
+#  数据缺失时统一返回：暂无官方最新信息
+# ============================================================
 
-# ── POI 发现 ────────────────────────────────────────────────
-poi_finder:
-  mafengwo:
-    url_template: "https://www.mafengwo.cn/search/q.php?q={city}景点"
-    priority: 1
-    timeout: 8
-    max_concurrency: 3
-  baike:
-    url_template: "https://baike.baidu.com/item/{city}"
-    priority: 2
-    timeout: 10
-    max_concurrency: 10
-  search:
-    url_template:
-      - "https://www.bing.com/search?q={city}+必去景点+排名"
-      - "https://www.bing.com/search?q={city}+热门景点推荐"
-    priority: 3
-    timeout: 15
-    max_concurrency: 10
+# ── 文旅文博（全国顶层 ─────────────────────────────
+mct:
+  url: "https://www.mct.gov.cn/"
+  description: "文化和旅游部 — A级景区名录、星级饭店、开放公示"
+  priority: 1
+  timeout: 10
+  max_concurrency: 3
 
-# ── 景区核验 ──────────────────────────────────────────────
-scenic:
-  baike:
-    url_template: "https://baike.baidu.com/item/{poi_name}"
-    priority: 1
-    timeout: 10
-    max_concurrency: 10
-  search:
-    url_template:
-      - "https://www.bing.com/search?q={poi_name}+门票+开放时间"
-      - "https://www.baidu.com/s?wd={poi_name}+官方网站"
-    priority: 2
-    timeout: 15
-    max_concurrency: 10
+ncha:
+  url: "https://www.ncha.gov.cn/"
+  description: "国家文物局 — 全国文保单位、博物馆名单、开放政策"
+  priority: 2
+  timeout: 10
+  max_concurrency: 3
 
-# ── 交通 ──────────────────────────────────────────────────
-transport:
-  search:
-    url_template: "https://www.bing.com/search?q={origin}到{dest}+高铁+时刻表+票价"
-    priority: 1
-    timeout: 8
-    max_concurrency: 3
-  official:
-    url: "https://www.12306.cn"
-    priority: 2
-    note: "已知线路参考数据已在 transport.py 内建"
+cam:
+  url: "https://www.chinamuseum.org.cn/"
+  description: "中国博物馆协会 — 博物馆开放、预约、票务信息"
+  priority: 3
+  timeout: 10
+  max_concurrency: 3
 
-# ── 住宿 ──────────────────────────────────────────────────
-hotel:
-  search:
-    url_template:
-      - "https://www.bing.com/search?q={city}+酒店价格+多少钱一晚"
-      - "https://www.bing.com/search?q={city}+住宿推荐+均价"
-    priority: 1
-    timeout: 10
-    max_concurrency: 5
+# ── 景区核验：优先景区官网，其次文旅局 ──────────────
+scenic_official:
+  description: "景区官方独立网站（最优先）— 实时票价、开放时间、预约规则"
+  priority: 1
+  timeout: 10
+  max_concurrency: 3
+  note: "每个景区官网不同，需通过搜索引擎先找到官方域名再请求"
 
-# ── 美食 ──────────────────────────────────────────────────
-dining:
-  baike:
-    url_template:
-      - "https://baike.baidu.com/item/{city}美食"
-      - "https://baike.baidu.com/item/{city}菜"
-    priority: 1
-    timeout: 10
-    max_concurrency: 5
-  search:
-    url_template: "https://www.bing.com/search?q={city}+特色美食推荐"
-    priority: 2
-    timeout: 10
-    max_concurrency: 5
+scenic_mct_search:
+  url_template: "https://www.mct.gov.cn/search.html?q={poi_name}"
+  description: "文旅部搜索 — 景区A级名录与官方信息"
+  priority: 2
+  timeout: 10
+  max_concurrency: 5
 
-# ── 天气 ──────────────────────────────────────────────────
-weather:
-  weather_cn:
-    url_template: "http://www.weather.com.cn/weather/{city_code}.shtml"
-    priority: 1
-    timeout: 10
-    max_concurrency: 3
-  wttr:
-    url_template: "https://wttr.in/{city}?format=j1"
-    priority: 2
-    timeout: 10
-    max_concurrency: 3
+scenic_local:
+  description: "各地市文旅局 — URL格式 whlyj.xx.gov.cn 或 wglj.xx.gov.cn"
+  priority: 3
+  timeout: 10
+  max_concurrency: 5
+  note: "搜索"城市名+文化和旅游局"找到官方站点后提取景区页"
+
+# ── 交通：全国唯一官方来源 ──────────────────────────
+transport_12306:
+  url_template: "https://kyfw.12306.cn/otn/leftTicket/queryZ?leftTicketDTO.train_date={date}&leftTicketDTO.from_station={from_code}&leftTicketDTO.to_station={to_code}&purpose_codes=ADULT"
+  description: "中国铁路12306 — 高铁/火车唯一权威（车次/时刻/票价/余票）"
+  priority: 1
+  timeout: 15
+  max_concurrency: 3
+  note: "需车站代码（非城市名），有反爬机制。备选：12306官方首页静态信息"
+
+transport_mot:
+  url: "https://www.mot.gov.cn/"
+  description: "交通运输部 — 公路/水路/客运政策与统计"
+  priority: 2
+  timeout: 10
+  max_concurrency: 3
+
+transport_caac:
+  url: "https://www.caac.gov.cn/"
+  description: "中国民用航空局 — 航班/机场/航司政策"
+  priority: 3
+  timeout: 10
+  max_concurrency: 3
+
+# ── 住宿：官方备案来源 ──────────────────────────────
+hotel_mct_data:
+  url_template: "https://sjfw.mct.gov.cn/search.html?q={city}"
+  description: "文化和旅游部星级饭店数据库 — 星级酒店官方名录"
+  priority: 1
+  timeout: 10
+  max_concurrency: 5
+
+hotel_cha:
+  url_template: "https://www.chinahotel.org.cn/search?keyword={city}"
+  description: "中国饭店协会 — 住宿行业价格指数、合规标准"
+  priority: 2
+  timeout: 10
+  max_concurrency: 5
+
+hotel_local:
+  description: "各地市文旅局/商务局住宿备案公示 — 正规酒店/民宿资质"
+  priority: 3
+  timeout: 10
+  max_concurrency: 5
+
+# ── 美食：文旅局官方推荐 ────────────────────────────
+dining_local:
+  description: "各地市文旅局官方美食推荐 — 特色餐饮、老字号名录"
+  priority: 1
+  timeout: 10
+  max_concurrency: 5
+  note: "搜索"城市名+文化和旅游局+特色美食""
+
+# ── 天气：国家级唯一官方 ────────────────────────────
+weather_cma:
+  url_template: "http://www.weather.com.cn/weather/{city_code}.shtml"
+  description: "中国气象局（国家气象中心）— 权威天气预报"
+  priority: 1
+  timeout: 10
+  max_concurrency: 3
+  note: "weather.com.cn 为国家气象中心官方平台"
+
+weather_cma_data:
+  url_template: "https://data.cma.cn/search?keyword={city}"
+  description: "中国气象数据网 — 历史/实时/预报气象数据"
+  priority: 2
+  timeout: 10
+  max_concurrency: 3
+
+# ── 公共服务 ────────────────────────────────────────
+gov_cn:
+  url: "https://www.gov.cn/"
+  description: "中国政府网 — 政策、公告、节假日安排"
+  timeout: 10
+  max_concurrency: 3
+
+stats:
+  url: "https://www.stats.gov.cn/"
+  description: "国家统计局 — 旅游/交通/住宿行业统计数据"
+  timeout: 10
+  max_concurrency: 3

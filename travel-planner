@@ -7,7 +7,7 @@
 # ============================================================
 set -e
 
-PYTHON="${TRAVEL_PLANNER_PYTHON:-S:/anaconda3/envs/yolo/python.exe}"
+PYTHON="${TRAVEL_PLANNER_PYTHON:-python}"
 NODE="${TRAVEL_PLANNER_NODE:-node}"
 
 echo "========================================================"
